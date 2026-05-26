@@ -1,0 +1,106 @@
+---
+title: "Descriptive Analysis of Post Cardiac Surgery Discharge Data from InCor"
+author: " "
+date: " "
+output:
+  html_document: default
+  pdf_document: default
+---
+
+The data used below are real time between hospital admission and post-surgical discharge data from cardiac patients, recorded by the Heart Institute of Hospital das Clínicas at University of São Paulo's Medical School (InCor). The dataset contains 145 observations and 7 variables.
+
+Kaplan–Meier curves are generated for the variables in this dataset. The Kaplan–Meier estimator uses the empirical survival function and takes censored data into account to estimate the survival function. By examining the Kaplan–Meier curves, it is possible to compare survival between two groups. In addition, the result of the Log-Rank test is also shown.
+
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = F, warning = F)
+```
+
+```{r}
+
+# LINK PUBLICADO: https://rpubs.com/marianacfreitas/km_cardiac_surgery_discharge_incor
+
+# Bibliotecas a serem utilizadas
+library(readr)
+library(janitor)
+library(survival)
+library(ggsurvfit)
+library(survminer)
+library(dplyr)
+library(survivalsvm)
+library(caret)
+
+dados <- readxl::read_excel("viarapida.xlsm", sheet = 1, col_names = TRUE) |>
+ janitor::clean_names()
+
+dados_en <- dados |>
+  mutate(
+      `Protocol category` = case_when(
+        protocolo == 0 ~ "Conventional",
+        protocolo == 1 ~ "Fast track"
+      ),
+      `Ethnicity` = case_when(
+        raca == 1 ~ "White brazilian",
+        raca == 2 ~ "Black",
+        raca == 3 ~ "Asian"
+      ),
+      `Gender` = case_when(
+        sexo == 0 ~ "Female",
+        sexo == 1 ~ "Male"
+      ),
+      `Patient category` = case_when(
+        tipac == 0 ~ "Congenital",
+        tipac == 1 ~ "Coronary"
+      )
+  ) |>
+  select(tcc, delta, `Protocol category`, `Ethnicity`, Gender, `Patient category`)
+```
+
+```{r}
+library("ggsci")
+library("plotly")
+library("ggpubr")
+library("htmltools")
+
+graficos <- list()
+
+for(i in setdiff(names(dados_en), c("tcc", "delta"))){
+  
+  Group <- dados_en[[i]]
+
+  # Ajustando um modelo de sobrevivência
+fit <- survfit(Surv(tcc, delta) ~ Group, data = dados_en)
+
+logrank_test <- survdiff(Surv(tcc, delta) ~ Group, data = dados_en)
+  p_valor <- ifelse(logrank_test$pvalue < 0.001, "< 0.001", round(logrank_test$pvalue, 3))
+
+# Gerando um ggsurvplot
+km1 <- ggsurvplot(fit, data = dados_en)
+
+# Criando um ggplot manualmente a partir dos dados do modelo de sobrevivência
+km_plot <- ggplot(km1$data.survplot, aes(time, surv, color = strata)) +
+  geom_step() +
+  labs(x = "Time (in hours)", y = "Estimated survival probability", 
+       title = paste0(i), color = "Group") +
+  theme_minimal() +
+    scale_color_npg() +  # Aplicando a paleta npg
+    annotate("text", x = max(km1$data.survplot$time) * 0.7, y = 0.9, 
+             label = paste("Log-rank p =", p_valor), 
+             color = "black", size = 3)  # Adicionando o p-valor
+
+# Convertendo para plotly
+km <- ggplotly(km_plot, tooltip = c("time", "surv", "strata"))
+
+  graficos[[i]] <- km
+
+}
+
+tagList(graficos)
+
+
+```
+
+
+
+
