@@ -252,3 +252,7 @@ results_analysis(path = "simulacoes/scripts_simulacoes/resultados_sim_cenario1/t
 results_analysis(path = "simulacoes/scripts_simulacoes/resultados_sim_cenario1/todas_simulacoes_n300_n700_cenario1.csv", 
                  scenario = 1, 
                  n = 700)
+
+results_analysis(path = "simulacoes/scripts_simulacoes/resultados_sim_cenario1/todas_simulacoes_cenario1.csv", 
+                 scenario = 1, 
+                 n = 1000)
